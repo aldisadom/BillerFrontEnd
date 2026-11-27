@@ -152,7 +152,6 @@ else
 
     private List<ItemResponse>? itemsList;
     private Dictionary<Guid, List<ItemVersionResponse>> versionsByItem = new();
-    private Dictionary<(Guid Id, int? Version), InvoiceItemResponse> deletedItemLines = new();
 
     private List<AppFilter> itemFilters { get; set; } = new();
     private List<(Guid Id, int? Version)?> originalLines = new();
@@ -183,7 +182,7 @@ else
                 return version.Price;
         }
 
-        return deletedItemLines.TryGetValue((line.Id, line.Version), out InvoiceItemResponse? stored) ? stored.Price : 0;
+        return 0;
     }
 
     private void RefreshClick(int index)
@@ -256,10 +255,6 @@ else
         foreach (ItemVersionListResponse versionList in versionLists)
             versionsByItem[versionList.ItemId] = versionList.Versions;
 
-        foreach (InvoiceItemResponse line in invoice.Items ?? [])
-            if (!versionsByItem.ContainsKey(line.Id))
-                deletedItemLines[(line.Id, line.Version)] = line;
-
         originalLines = invoiceUpdate.Items.Select(line => ((Guid Id, int? Version)?)(line.Id, line.Version)).ToList();
         originalLines.Add(null);
 
@@ -274,9 +269,6 @@ else
         for (int i = 0; i < invoiceUpdate.Items.Count; i++)
         {
             Guid itemId = invoiceUpdate.Items[i].Id;
-            if (deletedItemLines.TryGetValue((itemId, invoiceUpdate.Items[i].Version), out InvoiceItemResponse? stored))
-                itemFilters[i].SelectionList.TryAdd(itemId, stored.Name);
-
             itemFilters[i].UpdateSelected(itemId);
         }
     }
