@@ -16,9 +16,9 @@
     </div>      
 </div>
 
-<b>CustomerId:</b>
+<b>SellerId:</b>
 <br />
-<input type="text" @bind="item.CustomerId" />
+<input type="text" @bind="item.SellerId" />
 <br />
 <b>Name:</b>
 <br />
@@ -32,17 +32,22 @@
 <br />
 <input type="number" step="1" @bind-value="item.Quantity" />
 <br />
+<label>
+    <input type="checkbox" @bind="item.CustomersOnly" />
+    <b>Customers only</b>
+</label>
+<br />
 
 @code {
     private ItemAddRequest item = new();
 
     [SupplyParameterFromQuery]
-    private Guid? customerId { get; set; }
+    private Guid? sellerId { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
-        if (customerId is not null)
-            item.CustomerId = customerId.Value;
+        if (sellerId is not null)
+            item.SellerId = sellerId.Value;
     }
 
     private async Task AddClick()

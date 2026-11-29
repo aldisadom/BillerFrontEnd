@@ -1,11 +1,14 @@
 ﻿@page "/items/{IdString}"
 @using BillerContracts.Clients.Interfaces
 @using BillerContracts.Requests.Item
+@using BillerContracts.Responses.Customer
 @using BillerContracts.Responses.Item
 @using Domain.Exceptions
+@using FrontEnd.Capabilities
 
 @inject NavigationManager _navigationManager
 @inject IItemClient _itemClient
+@inject ICustomerClient _customerClient
 
 @attribute [StreamRendering]
 
@@ -38,6 +41,44 @@ else
     <br />
     @item.Quantity
     <br />
+    <b>Customers only:</b>
+    <br />
+    @(item.CustomersOnly ? "Yes" : "No")
+    <br />
+    <b>Customers:</b>
+    <br />
+    <table class="table">
+        <thead>
+            <tr>
+                <td>Customer</td>
+                <td>Price</td>
+                <td>Action</td>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (ItemCustomerResponse customer in item.Customers)
+            {
+                <tr>
+                    <td>@CustomerName(customer.CustomerId)</td>
+                    <td>@customer.Price</td>
+                    <td><button @onclick="@(() => RemoveCustomerClick(customer.CustomerId))" class="btn btn-danger">Remove</button></td>
+                </tr>
+            }
+            <tr>
+                <td>
+                    <select class="form-select" @bind="selectedCustomer">
+                        <option value=""></option>
+                        @foreach (CustomerResponse customer in customers)
+                        {
+                            <option value="@customer.Id">@customer.CompanyName</option>
+                        }
+                    </select>
+                </td>
+                <td><input type="number" step="0.01" @bind="customerPrice" /></td>
+                <td><button @onclick="SetCustomerClick" class="btn btn-info">Set</button></td>
+            </tr>
+        </tbody>
+    </table>
     <b>Versions:</b>
     <br />
     <table class="table">
@@ -46,6 +87,7 @@ else
                 <td>Version</td>
                 <td>Name</td>
                 <td>Price</td>
+                <td>Customer</td>
                 <td>Changed</td>
             </tr>
         </thead>
@@ -56,6 +98,7 @@ else
                     <td>v@(version.Version)</td>
                     <td>@version.Name</td>
                     <td>@version.Price</td>
+                    <td>@(version.CustomerId is { } customerId ? CustomerName(customerId) : "")</td>
                     <td>@version.ChangedDate.ToUniversalTime().ToString("yyyy-MM-dd HH:mm") UTC</td>
                 </tr>
             }
@@ -70,6 +113,9 @@ else
     private Guid itemId;
     private ItemResponse? item;
     private List<ItemVersionResponse> versions = [];
+    private List<CustomerResponse> customers = [];
+    private string selectedCustomer = string.Empty;
+    private decimal? customerPrice;
 
     protected override async Task OnInitializedAsync()
     {
@@ -78,8 +124,40 @@ else
             throw new NotFoundException("Invalid id format");
         }
 
+        await LoadItem();
+        customers = await _customerClient.GetAllForSeller(item!.SellerId);
+    }
+
+    private async Task LoadItem()
+    {
         item = await _itemClient.Get(itemId);
         versions = (await _itemClient.GetVersions(itemId)).Versions;
+    }
+
+    private string CustomerName(Guid customerId)
+    {
+        return customers.Find(c => c.Id == customerId)?.CompanyName ?? customerId.ToString();
+    }
+
+    private async Task SetCustomerClick()
+    {
+        if (item == null || !Guid.TryParse(selectedCustomer, out Guid customerId))
+            return;
+
+        await _itemClient.SetCustomer(itemId, customerId, new ItemCustomerRequest { Price = customerPrice });
+
+        selectedCustomer = string.Empty;
+        customerPrice = null;
+        await LoadItem();
+    }
+
+    private async Task RemoveCustomerClick(Guid customerId)
+    {
+        if (item == null)
+            return;
+
+        await _itemClient.RemoveCustomer(itemId, customerId);
+        await LoadItem();
     }
 
     private void EditClick()
@@ -95,6 +173,6 @@ else
 
     private void AddInvoiceClick()
     {
-        _navigationManager.NavigateTo($"/invoices/add?customerId={item?.CustomerId}", false);
+        _navigationManager.NavigateTo($"/invoices/add?sellerId={item?.SellerId}", false);
     }
 }

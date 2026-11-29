@@ -164,7 +164,7 @@ else
     private bool IsOutdated(InvoiceItemRequest line)
     {
         int? current = CurrentVersion(line.Id);
-        return current is not null && (line.Version is null || line.Version < current);
+        return current is not null && line.Version != current;
     }
 
     private bool CanSave(InvoiceItemRequest line)
@@ -251,7 +251,7 @@ else
 
         await GetItems(invoiceUpdate.CustomerId);
 
-        ItemVersionListResponse[] versionLists = await Task.WhenAll(itemsList!.Select(item => _itemClient.GetVersions(item.Id)));
+        ItemVersionListResponse[] versionLists = await Task.WhenAll(itemsList!.Select(item => _itemClient.GetVersions(item.Id, invoiceUpdate.CustomerId)));
         foreach (ItemVersionListResponse versionList in versionLists)
             versionsByItem[versionList.ItemId] = versionList.Versions;
 

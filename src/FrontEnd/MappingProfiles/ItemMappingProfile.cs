@@ -18,7 +18,8 @@ public static class ItemResponseExtensions
             Id = from.Id,
             Name = from.Name,
             Price = from.Price,
-            Quantity = from.Quantity
+            Quantity = from.Quantity,
+            CustomersOnly = from.CustomersOnly
         };
     }
 }
