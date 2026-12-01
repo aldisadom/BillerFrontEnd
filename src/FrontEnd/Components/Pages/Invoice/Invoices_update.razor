@@ -164,7 +164,7 @@ else
     private bool IsOutdated(InvoiceItemRequest line)
     {
         int? current = CurrentVersion(line.Id);
-        return current is not null && line.Version != current;
+        return current is not null && (line.Version is null || line.Version < current);
     }
 
     private bool CanSave(InvoiceItemRequest line)

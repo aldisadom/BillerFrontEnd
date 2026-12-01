@@ -51,16 +51,24 @@ else
         <thead>
             <tr>
                 <td>Customer</td>
-                <td>Price</td>
+                <td>Default price</td>
+                <td>Price override</td>
+                <td>Set override</td>
                 <td>Action</td>
             </tr>
         </thead>
         <tbody>
             @foreach (ItemCustomerResponse customer in item.Customers)
             {
+                bool hasOverride = HasOverride(customer);
                 <tr>
                     <td>@CustomerName(customer.CustomerId)</td>
-                    <td>@customer.Price</td>
+                    <td>@item.Price</td>
+                    <td>@(hasOverride ? customer.Price : "")</td>
+                    <td>
+                        <input type="number" step="0.01" disabled="@hasOverride" @bind="overridePrices[customer.CustomerId]" />
+                        <button @onclick="@(() => SetOverrideClick(customer))" disabled="@hasOverride" class="btn btn-info">Set</button>
+                    </td>
                     <td><button @onclick="@(() => RemoveCustomerClick(customer.CustomerId))" class="btn btn-danger">Remove</button></td>
                 </tr>
             }
@@ -68,14 +76,16 @@ else
                 <td>
                     <select class="form-select" @bind="selectedCustomer">
                         <option value=""></option>
-                        @foreach (CustomerResponse customer in customers)
+                        @foreach (CustomerResponse customer in CustomersToAdd())
                         {
                             <option value="@customer.Id">@customer.CompanyName</option>
                         }
                     </select>
                 </td>
-                <td><input type="number" step="0.01" @bind="customerPrice" /></td>
-                <td><button @onclick="SetCustomerClick" class="btn btn-info">Set</button></td>
+                <td></td>
+                <td></td>
+                <td><input type="number" step="0.01" @bind="addPrice" /></td>
+                <td><button @onclick="AddCustomerClick" class="btn btn-info">Add</button></td>
             </tr>
         </tbody>
     </table>
@@ -87,7 +97,6 @@ else
                 <td>Version</td>
                 <td>Name</td>
                 <td>Price</td>
-                <td>Customer</td>
                 <td>Changed</td>
             </tr>
         </thead>
@@ -98,7 +107,6 @@ else
                     <td>v@(version.Version)</td>
                     <td>@version.Name</td>
                     <td>@version.Price</td>
-                    <td>@(version.CustomerId is { } customerId ? CustomerName(customerId) : "")</td>
                     <td>@version.ChangedDate.ToUniversalTime().ToString("yyyy-MM-dd HH:mm") UTC</td>
                 </tr>
             }
@@ -114,8 +122,9 @@ else
     private ItemResponse? item;
     private List<ItemVersionResponse> versions = [];
     private List<CustomerResponse> customers = [];
+    private Dictionary<Guid, decimal?> overridePrices = [];
     private string selectedCustomer = string.Empty;
-    private decimal? customerPrice;
+    private decimal? addPrice;
 
     protected override async Task OnInitializedAsync()
     {
@@ -132,6 +141,7 @@ else
     {
         item = await _itemClient.Get(itemId);
         versions = (await _itemClient.GetVersions(itemId)).Versions;
+        overridePrices = item.Customers.ToDictionary(c => c.CustomerId, c => (decimal?)null);
     }
 
     private string CustomerName(Guid customerId)
@@ -139,15 +149,34 @@ else
         return customers.Find(c => c.Id == customerId)?.CompanyName ?? customerId.ToString();
     }
 
-    private async Task SetCustomerClick()
+    private bool HasOverride(ItemCustomerResponse customer)
+    {
+        return customer.Price != item?.Price;
+    }
+
+    private IEnumerable<CustomerResponse> CustomersToAdd()
+    {
+        return customers.Where(c => item?.Customers.Exists(ic => ic.CustomerId == c.Id) != true);
+    }
+
+    private async Task SetOverrideClick(ItemCustomerResponse customer)
+    {
+        if (item == null || HasOverride(customer) || overridePrices.GetValueOrDefault(customer.CustomerId) is not decimal price)
+            return;
+
+        await _itemClient.SetCustomer(itemId, customer.CustomerId, new ItemCustomerRequest { Price = price });
+        await LoadItem();
+    }
+
+    private async Task AddCustomerClick()
     {
         if (item == null || !Guid.TryParse(selectedCustomer, out Guid customerId))
             return;
 
-        await _itemClient.SetCustomer(itemId, customerId, new ItemCustomerRequest { Price = customerPrice });
+        await _itemClient.SetCustomer(itemId, customerId, new ItemCustomerRequest { Price = addPrice });
 
         selectedCustomer = string.Empty;
-        customerPrice = null;
+        addPrice = null;
         await LoadItem();
     }
 
