@@ -23,18 +23,18 @@ public sealed class GridPaging
 
     public string PageKey { get; }
     public string PageSizeKey { get; }
-    public PaginationState Pagination { get; } = new() { ItemsPerPage = (int)PageSize.p10 };
-    public PageSize PageSize { get; set; } = PageSize.p10;
+    public PaginationState Pagination { get; } = new() { ItemsPerPage = (int)PageSize.p25 };
+    public PageSize PageSize { get; set; } = PageSize.p25;
     public int Page => Pagination.CurrentPageIndex + 1;
 
     /// <summary>
-    /// Moves the grid to the page and page size from the URL. A missing or unknown page size is 10,
+    /// Moves the grid to the page and page size from the URL. A missing or unknown page size is 25,
     /// a missing page or one below 1 is 1. Biller answers a page past the last one with the last page, and
     /// the paginator then moves there.
     /// </summary>
     public async Task Apply(int? page, int? pageSize)
     {
-        PageSize size = PageSizes.FirstOrDefault(s => (int)s == pageSize, PageSize.p10);
+        PageSize size = PageSizes.FirstOrDefault(s => (int)s == pageSize, PageSize.p25);
         int index = Math.Clamp(page ?? 1, 1, MaxPage) - 1;
 
         if (size == PageSize && index == Pagination.CurrentPageIndex)

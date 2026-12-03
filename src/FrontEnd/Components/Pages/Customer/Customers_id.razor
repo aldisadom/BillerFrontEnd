@@ -84,13 +84,12 @@ else
             <PageSizeSelect Paging="itemPaging" />
         </div>
         <div class="card-body">
-            <QuickGrid TGridItem="ItemResponse" @ref="itemGrid" ItemsProvider="LoadItems" Pagination="itemPaging.Pagination">
+            <QuickGrid TGridItem="ItemResponse" ItemsProvider="LoadItems" Pagination="itemPaging.Pagination">
                 <PropertyColumn Title="Name" Property="@(i => i.Name)" Align="Align.Left" Class=" country-name" />
                 <PropertyColumn Title="Price" Property="@(i => i.Price)" Align="Align.Right" />
                 <PropertyColumn Title="Quantity" Property="@(i => i.Quantity)" Align="Align.Right" />
                 <TemplateColumn Title="Action">
                     <button @onclick="@(() => EditItem(context))" class="btn btn-info">Edit</button>
-                    <button @onclick="@(() => DeleteItem(context))" class="btn btn-danger">Delete</button>
                 </TemplateColumn>
             </QuickGrid>
         </div>
@@ -152,7 +151,6 @@ else
     private readonly GridPaging itemPaging = new();
     private readonly GridPaging invoicePaging = new("invoicePage", "invoicePageSize");
     private PagedGridsUrl url = default!;
-    private QuickGrid<ItemResponse> itemGrid = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -229,15 +227,12 @@ else
         _navigationManager.NavigateTo($"/items/{item.Id}", false);
     }
 
-    async Task DeleteItem(ItemResponse item)
-    {
-        await _itemClient.Delete(item.Id);
-        await itemGrid.RefreshDataAsync();
-    }
-
     private void AddItemClick()
     {
-        _navigationManager.NavigateTo($"/items/add?customerId={customerId}", false);
+        if (customer is null)
+            return;
+
+        _navigationManager.NavigateTo($"/items/add?sellerId={customer.SellerId}", false);
     }
 
     private void AddInvoiceClick()

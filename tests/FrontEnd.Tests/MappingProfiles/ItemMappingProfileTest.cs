@@ -12,10 +12,12 @@ public class ItemMappingProfileTest
         var from = new ItemResponse
         {
             Id = Guid.NewGuid(),
-            CustomerId = Guid.NewGuid(),
+            SellerId = Guid.NewGuid(),
             Name = "Iron throne",
             Price = 123.67M,
-            Quantity = 66
+            Quantity = 66,
+            CustomersOnly = true,
+            Customers = [new ItemCustomerResponse { CustomerId = Guid.NewGuid(), Price = 45M }]
         };
 
         //Act
