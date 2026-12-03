@@ -45,6 +45,16 @@ Without Docker, `dotnet run --project src/FrontEnd` serves http://localhost:5115
 (`src/FrontEnd/Properties/launchSettings.json`) and uses the `appsettings.json` addresses below, so
 Biller still has to answer on port 8090, which is its Docker Compose stack.
 
+### Local BillerContracts
+
+To work with clients that aren't published yet, keep the `BillerContracts` checkout next to this
+one (`../BillerContracts`) and create an empty `.local-contracts` file in this repo's root (it is
+git-ignored). Visual Studio, `dotnet build`, `dotnet test` and `dotnet run` then build against
+`../BillerContracts/Clients` instead of the NuGet package. Run the container with `make run-local`
+(`docker compose -f docker-compose.yml -f docker-compose.local-contracts.yml up -d --build`). Delete
+`.local-contracts` to go back to the package. `make run`, `make update` and CI always use the
+package. Biller works the same way (its README, "Local BillerContracts").
+
 ## Build and test
 
 ```sh

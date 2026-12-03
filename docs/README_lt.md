@@ -52,6 +52,16 @@ http://localhost:5115 (`src/FrontEnd/Properties/launchSettings.json`) ir naudoja
 `appsettings.json` adresus, todėl Biller vis tiek turi atsakyti per prievadą 8090, kurį naudoja
 Biller Docker Compose rinkinys.
 
+### Vietinis BillerContracts
+
+Norėdami dirbti su dar nepaskelbtais klientais, laikykite `BillerContracts` kopiją šalia šios
+(`../BillerContracts`) ir šios repozitorijos šaknyje sukurkite tuščią failą `.local-contracts` (git
+jo neseka). Tada Visual Studio, `dotnet build`, `dotnet test` ir `dotnet run` kompiliuoja su
+`../BillerContracts/Clients`, o ne su NuGet paketu. Konteinerį paleiskite su `make run-local`
+(`docker compose -f docker-compose.yml -f docker-compose.local-contracts.yml up -d --build`).
+Ištrynus `.local-contracts`, vėl naudojamas paketas. `make run`, `make update` ir CI visada naudoja
+paketą. Biller veikia taip pat (jo README, „Vietinis BillerContracts“).
+
 ## Kompiliavimas ir testai
 
 ```sh
