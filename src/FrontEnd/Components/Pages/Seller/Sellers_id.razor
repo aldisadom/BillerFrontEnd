@@ -180,7 +180,7 @@ else
     private SellerResponse? seller;
 
     private List<SeriesResponse>? seriesList;
-    private PaginationState seriesPagination = new PaginationState { ItemsPerPage = 50 };
+    private PaginationState seriesPagination = new PaginationState { ItemsPerPage = 25 };
     private IQueryable<SeriesResponse> seriesQueryable = Enumerable.Empty<SeriesResponse>().AsQueryable();
 
     [SupplyParameterFromQuery(Name = "page")]

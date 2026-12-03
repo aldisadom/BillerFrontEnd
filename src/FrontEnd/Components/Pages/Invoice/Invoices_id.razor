@@ -123,7 +123,7 @@ else
     private Language documentLanguage = Language.LT;
     private DocumentType documentType = DocumentType.Invoice;
     private bool generating;
-    private PaginationState pagination = new PaginationState { ItemsPerPage = 50 };
+    private PaginationState pagination = new PaginationState { ItemsPerPage = 25 };
     private IQueryable<InvoiceItemResponse> itemsQueryable = Enumerable.Empty<InvoiceItemResponse>().AsQueryable();
 
     protected override async Task OnInitializedAsync()
