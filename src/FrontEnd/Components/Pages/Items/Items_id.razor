@@ -64,7 +64,7 @@ else
                 <tr>
                     <td>@CustomerName(customer.CustomerId)</td>
                     <td>@item.Price</td>
-                    <td>@(hasOverride ? customer.Price : "")</td>
+                    <td>@OverrideText(customer)</td>
                     <td>
                         <input type="number" step="0.01" disabled="@hasOverride" @bind="overridePrices[customer.CustomerId]" />
                         <button @onclick="@(() => SetOverrideClick(customer))" disabled="@hasOverride" class="btn btn-info">Set</button>
@@ -139,9 +139,10 @@ else
 
     private async Task LoadItem()
     {
-        item = await _itemClient.Get(itemId);
+        ItemResponse loadedItem = await _itemClient.Get(itemId);
         versions = (await _itemClient.GetVersions(itemId)).Versions;
-        overridePrices = item.Customers.ToDictionary(c => c.CustomerId, c => (decimal?)null);
+        overridePrices = loadedItem.Customers.ToDictionary(c => c.CustomerId, c => (decimal?)null);
+        item = loadedItem;
     }
 
     private string CustomerName(Guid customerId)
@@ -151,7 +152,15 @@ else
 
     private bool HasOverride(ItemCustomerResponse customer)
     {
-        return customer.Price != item?.Price;
+        return customer.Prices.Exists(p => p.Version == item?.Version);
+    }
+
+    private string OverrideText(ItemCustomerResponse customer)
+    {
+        if (customer.Prices.Find(p => p.Version == item?.Version) is { } current)
+            return $"{current.Price}";
+
+        return customer.Prices.LastOrDefault() is { } earlier ? $"earlier: v{earlier.Version} {earlier.Price}" : "";
     }
 
     private IEnumerable<CustomerResponse> CustomersToAdd()

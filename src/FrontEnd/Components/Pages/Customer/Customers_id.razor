@@ -229,7 +229,10 @@ else
 
     private void AddItemClick()
     {
-        _navigationManager.NavigateTo($"/items/add?sellerId={customer?.SellerId}", false);
+        if (customer is null)
+            return;
+
+        _navigationManager.NavigateTo($"/items/add?sellerId={customer.SellerId}", false);
     }
 
     private void AddInvoiceClick()
