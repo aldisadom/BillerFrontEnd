@@ -251,7 +251,13 @@ else
 
         await GetItems(invoiceUpdate.CustomerId);
 
-        ItemVersionListResponse[] versionLists = await Task.WhenAll(itemsList!.Select(item => _itemClient.GetVersions(item.Id)));
+        foreach (InvoiceItemResponse line in invoice.Items ?? [])
+        {
+            if (!itemsList!.Exists(i => i.Id == line.Id))
+                itemsList.Add(new ItemResponse { Id = line.Id, Name = line.Name, Price = line.Price, Version = line.Version ?? 0 });
+        }
+
+        ItemVersionListResponse[] versionLists = await Task.WhenAll(itemsList!.Select(item => _itemClient.GetVersions(item.Id, invoiceUpdate.CustomerId)));
         foreach (ItemVersionListResponse versionList in versionLists)
             versionsByItem[versionList.ItemId] = versionList.Versions;
 

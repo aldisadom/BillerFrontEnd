@@ -39,6 +39,11 @@ else
     <br />
     <input type="number" step="1" @bind-value="itemUpdate.Quantity" />
     <br />
+    <label>
+        <input type="checkbox" @bind="itemUpdate.CustomersOnly" />
+        <b>Customers only</b>
+    </label>
+    <br />
 }
 
 @code {
