@@ -28,3 +28,21 @@ jobs:
 
       - name: Test
         run: dotnet test BillerFrontEnd.sln --no-build --configuration Release --collect:"XPlat Code Coverage"
+
+  tag:
+    name: Tag the version
+    # A push runs this workflow for master only. Only a master that passed the build and its tests
+    # gets a version (make run VERSION=, make update); a pull request or a manual run gets none.
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}"   # e.g. 2026.12.07-f6d8fcd
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA"
+          echo "Version $VERSION" >> "$GITHUB_STEP_SUMMARY"
