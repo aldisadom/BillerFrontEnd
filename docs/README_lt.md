@@ -37,15 +37,30 @@ docker compose up -d --build    # here, or: make run
 
 Naudotojo sąsaja veikia adresu http://localhost:8080.
 
-`make update` skirta kompiuteriui, kuriame sistema įdiegta ir kuriame aktyvi `master` šaka: ji
-atstato aktyvią šaką į `origin/master` (sekamų failų pakeitimai ir vietiniai įrašai (commit)
-prarandami, kaip ir failas, kurio git neseka, jei jo kelią seka `origin/master` arba vietinė
-`master`), persijungia į `master` ir iš naujo paleidžia konteinerį. Kiti failai, kurių git neseka,
-lieka. Toks failas projekte aplanke `src/` įtraukiamas į sąsają (pvz., `.razor` ar `.cs` failas
-sukompiliuojamas), nebent `.dockerignore` jį praleidžia (`bin/`, `obj/` ir kt.). Žinoma problema:
-ji atstato prieš atsisiųsdama (fetch), todėl įdiegia tą `master` šaką, kuri buvo atsisiųsta
-praėjusį kartą, ir tik antras paleidimas gauna naujausią. Kitoje
-šakoje pirmas paleidimas atstato tą šaką ir įdiegia vietinę `master` tokią, kokia ji yra.
+`make update` skirta kompiuteriui, kuriame sistema įdiegta: ji įdiegia naujausią `master` versiją
+(žr. toliau).
+
+### Versijos
+
+Kiekviena `master` būsena, su kuria CI praeina, gauna git žymą (tag) – savo versiją:
+`YYYY.MM.DD-<trumpas sha>`, pvz., `2026.12.07-f6d8fcd` (sąrašas: `git tag` arba GitHub). Po sujungimo
+(merge) palaukite, kol baigsis master CI paleidimas (jo darbas „Tag the version“): iki tol
+`make update` įdiegia ankstesnę versiją.
+
+```sh
+make run VERSION=<version>    # check out that version, build and start it; also to go back
+make update                   # make run VERSION=<newest version on master>
+```
+
+`make run VERSION=<versija>` atsisiunčia žymas, persijungia į tą versiją (sekamų failų pakeitimai
+prarandami, kaip ir failas, kurio git neseka, jei jo kelią ta versija seka), ją sukompiliuoja ir
+paleidžia, o į `deployed.log` įrašo eilutę `<UTC laikas> <versija>`. Darbinė kopija lieka toje
+žymoje. Kiti failai, kurių git neseka, lieka. Toks failas projekte aplanke `src/` įtraukiamas į
+sąsają (pvz., `.razor` ar `.cs` failas sukompiliuojamas), nebent `.dockerignore` jį praleidžia
+(`bin/`, `obj/` ir kt.). Make perskaito makefile prieš persijungdama į versiją, todėl makefile
+pakeitimas įsigalioja nuo diegimo, einančio po to, kuris jį atneša. Norėdami sužinoti, kuri API
+versija veikė su sąsajos versija, palyginkite laikus šiame `deployed.log` ir Biller faile (Biller
+README, „Versijos“).
 
 Be Docker, paleista su `dotnet run --project src/FrontEnd`, sąsaja veikia adresu
 http://localhost:5115 (`src/FrontEnd/Properties/launchSettings.json`) ir naudoja toliau nurodytus
@@ -71,6 +86,9 @@ dotnet test BillerFrontEnd.sln --no-build -c Release
 
 Testai tikrina `MappingProfiles/` metodus, kurie atsakymą paverčia atnaujinimo užklausa. Puslapiai testų dar neturi, todėl pakeistas puslapis
 tikrinamas naršyklėje, kai veikia Biller.
+
+CI (`.github/workflows/build.yml`) sukompiliuoja projektą ir paleidžia testus; master šakoje
+paleidimas, kuris praeina, dar ir pažymi versiją (Versijos).
 
 ## Konfigūracija
 
