@@ -8,6 +8,7 @@
 @inject NavigationManager _navigationManager
 @inject ICustomerClient _customerClient
 @inject ISeriesClient _seriesClient
+@inject ILogger<Customers_add> _logger
 
 @attribute [StreamRendering]
 
@@ -88,8 +89,9 @@
         {
             series = customer.SellerId == Guid.Empty ? [] : await _seriesClient.GetAllForSeller(customer.SellerId);
         }
-        catch when (call != seriesLoadCall)
+        catch (Exception e) when (call != seriesLoadCall)
         {
+            _logger.LogWarning(e, "Loading series failed after a newer load replaced it");
             return;
         }
 
