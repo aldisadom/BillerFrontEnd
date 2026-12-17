@@ -107,8 +107,8 @@ else
     <b>Total:</b>
     <br />
     decimal totalPrice = 0;
-    foreach (var item in invoice.Items!)
-        totalPrice += item.Price * item.Quantity;
+    foreach (var invoiceItem in invoice.Items!)
+        totalPrice += invoiceItem.Price * invoiceItem.Quantity;
     <b>@totalPrice</b>
     <br />
 }
