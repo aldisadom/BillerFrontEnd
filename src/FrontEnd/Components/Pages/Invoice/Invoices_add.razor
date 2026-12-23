@@ -44,29 +44,21 @@
         </div>
         <div style="display: flex-direction: row; justify-content: center; align-items: center">
             <b>Select seller:</b>
-            <select class="form-select" @bind="@sellerFilter.SelectedId">
+            <select class="form-select" @bind="@sellerFilter.SelectedId" @bind:after="SellerChange">
                 @foreach (var filter in sellerFilter.SelectionList)
                 {
                     <option value=@filter.Key>@filter.Value</option>
                 }
             </select>
-            @if (sellerFilter.Changed())
-            {
-                Task.Run(async () => await SellerChange()).Wait();
-            }
         </div>
         <div style="display: flex-direction: row; justify-content: center; align-items: center">
             <b>Select customer:</b>
-            <select class="form-select" @bind="@customerFilter.SelectedId">
+            <select class="form-select" @bind="@customerFilter.SelectedId" @bind:after="CustomerChange">
                 @foreach (var filter in customerFilter.SelectionList)
                 {
                     <option value=@filter.Key>@filter.Value</option>
                 }
             </select>
-            @if (customerFilter.Changed())
-            {
-                Task.Run(async () => await CustomerChange()).Wait();
-            }
         </div>
         <div style="display: flex-direction: row; justify-content: center; align-items: center">
             <b>Comment:</b>
@@ -154,7 +146,10 @@
         customerFilter.SelectFirstFromList();
         itemFilters.Clear();
         invoice.Items.Clear();
-    }    
+
+        if (customerFilter.IsValid())
+            await CustomerChange();
+    }
 
     public async Task CustomerChange()
     {

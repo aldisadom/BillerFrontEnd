@@ -39,11 +39,6 @@ public class AppFilter
         SelectedIdPrv = id;
     }
 
-    public bool Changed()
-    {
-        return SelectedId != SelectedIdPrv;
-    }
-
     public bool IsValid()
     {
         return SelectedId != Guid.Empty;
