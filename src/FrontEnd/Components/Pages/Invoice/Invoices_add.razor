@@ -174,13 +174,14 @@
         itemFilters.Add(new AppFilter());
 
         foreach (var item in itemsList)
-            itemFilters[0].SelectionList.Add(item.Id, $"{item.Name} ({item.Price})");
+            itemFilters[0].SelectionList.Add(item.Id, item.Name);
     }
 
     public void ItemChange(int index)
-    {              
-        itemFilters[index].UpdateSelected();
+    {
+        bool add = itemFilters[index].WasUnselected();
 
+        itemFilters[index].UpdateSelected();
 
         if (!itemFilters[index].IsValid())
         {
@@ -192,10 +193,15 @@
             return;
         }
 
-        invoice.Items.Add(new InvoiceItemRequest());
+        if (add)
+            invoice.Items.Add(new InvoiceItemRequest());
+
         invoice.Items[index].Id = itemFilters[index].SelectedId;
 
-        itemFilters.Add(new AppFilter());        
+        if (!add)
+            return;
+
+        itemFilters.Add(new AppFilter());
         foreach (var item in itemsList!)
             itemFilters[itemFilters.Count-1].SelectionList.Add(item.Id, item.Name);
 
