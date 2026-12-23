@@ -90,16 +90,12 @@
                 int index = z;
                 <tr>
                     <td>
-                        <select class="form-select" @bind="@itemFilters[index].SelectedId">
+                        <select class="form-select" @bind="@itemFilters[index].SelectedId" @bind:after="() => ItemChange(index)">
                             @foreach (var filter in itemFilters[index].SelectionList)
                             {
                                 <option value=@filter.Key>@filter.Value</option>
                             }
                         </select>
-                        @if (itemFilters[index].Changed())
-                        {
-                            ItemChange(index);
-                        }
                     </td>
                     @if (itemFilters[index].IsValid())
                     {
