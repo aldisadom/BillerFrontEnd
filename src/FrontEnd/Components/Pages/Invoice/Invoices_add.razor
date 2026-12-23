@@ -161,11 +161,10 @@
         customerFilter.UpdateSelected();
 
         invoice.CustomerId = customerFilter.SelectedId;
-
-        itemsList = await _itemClient.GetAllForCustomer(invoice.CustomerId);
-
         itemFilters.Clear();
         invoice.Items.Clear();
+
+        itemsList = await _itemClient.GetAllForCustomer(invoice.CustomerId);
 
         itemFilters.Add(new AppFilter());
 
