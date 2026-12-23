@@ -147,8 +147,13 @@
         itemFilters.Clear();
         invoice.Items.Clear();
 
-        if (customerFilter.IsValid())
-            await CustomerChange();
+        if (!customerFilter.IsValid())
+        {
+            invoice.CustomerId = Guid.Empty;
+            return;
+        }
+
+        await CustomerChange();
     }
 
     public async Task CustomerChange()
