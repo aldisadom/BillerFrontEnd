@@ -15,6 +15,7 @@
 @inject ISellerClient _sellerClient
 @inject ICustomerClient _customerClient
 @inject IUserClient _userClient
+@inject ILogger<Invoices_add> _logger
 
 @attribute [StreamRendering]
 
@@ -123,6 +124,7 @@
     private AppFilter sellerFilter { get; set; } = new(false);
     private AppFilter customerFilter { get; set; } = new(false);
     private List<AppFilter> itemFilters { get; set; } = new();
+    private int loadCall;
 
     [SupplyParameterFromQuery]
     private Guid? userId { get; set; }
@@ -133,39 +135,64 @@
 
     public async Task SellerChange()
     {
+        int call = ++loadCall;
         sellerFilter.UpdateSelected();
 
         invoice.SellerId = sellerFilter.SelectedId;
-
-        customersList = await _customerClient.GetAllForSeller(invoice.SellerId);
-
+        invoice.CustomerId = Guid.Empty;
         customerFilter = new AppFilter(false);
+        itemFilters.Clear();
+        invoice.Items.Clear();
+
+        List<CustomerResponse> sellerCustomers;
+        try
+        {
+            sellerCustomers = await _customerClient.GetAllForSeller(invoice.SellerId);
+        }
+        catch (Exception e) when (call != loadCall)
+        {
+            _logger.LogWarning(e, "Loading customers failed after a newer load replaced it");
+            return;
+        }
+
+        if (call != loadCall)
+            return;
+
+        customersList = sellerCustomers;
         foreach (var customer in customersList)
             customerFilter.SelectionList.Add(customer.Id, customer.CompanyName);
 
         customerFilter.SelectFirstFromList();
-        itemFilters.Clear();
-        invoice.Items.Clear();
-
         if (!customerFilter.IsValid())
-        {
-            invoice.CustomerId = Guid.Empty;
             return;
-        }
 
         await CustomerChange();
     }
 
     public async Task CustomerChange()
     {
+        int call = ++loadCall;
         customerFilter.UpdateSelected();
 
         invoice.CustomerId = customerFilter.SelectedId;
         itemFilters.Clear();
         invoice.Items.Clear();
 
-        itemsList = await _itemClient.GetAllForCustomer(invoice.CustomerId);
+        List<ItemResponse> customerItems;
+        try
+        {
+            customerItems = await _itemClient.GetAllForCustomer(invoice.CustomerId);
+        }
+        catch (Exception e) when (call != loadCall)
+        {
+            _logger.LogWarning(e, "Loading items failed after a newer load replaced it");
+            return;
+        }
 
+        if (call != loadCall)
+            return;
+
+        itemsList = customerItems;
         itemFilters.Add(new AppFilter());
 
         foreach (var item in itemsList)
