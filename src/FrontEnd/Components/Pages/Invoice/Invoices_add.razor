@@ -15,6 +15,7 @@
 @inject ISellerClient _sellerClient
 @inject ICustomerClient _customerClient
 @inject IUserClient _userClient
+@inject ILogger<Invoices_add> _logger
 
 @attribute [StreamRendering]
 
@@ -44,29 +45,21 @@
         </div>
         <div style="display: flex-direction: row; justify-content: center; align-items: center">
             <b>Select seller:</b>
-            <select class="form-select" @bind="@sellerFilter.SelectedId">
+            <select class="form-select" @bind="@sellerFilter.SelectedId" @bind:after="SellerChange">
                 @foreach (var filter in sellerFilter.SelectionList)
                 {
                     <option value=@filter.Key>@filter.Value</option>
                 }
             </select>
-            @if (sellerFilter.Changed())
-            {
-                Task.Run(async () => await SellerChange()).Wait();
-            }
         </div>
         <div style="display: flex-direction: row; justify-content: center; align-items: center">
             <b>Select customer:</b>
-            <select class="form-select" @bind="@customerFilter.SelectedId">
+            <select class="form-select" @bind="@customerFilter.SelectedId" @bind:after="CustomerChange">
                 @foreach (var filter in customerFilter.SelectionList)
                 {
                     <option value=@filter.Key>@filter.Value</option>
                 }
             </select>
-            @if (customerFilter.Changed())
-            {
-                Task.Run(async () => await CustomerChange()).Wait();
-            }
         </div>
         <div style="display: flex-direction: row; justify-content: center; align-items: center">
             <b>Comment:</b>
@@ -90,16 +83,12 @@
                 int index = z;
                 <tr>
                     <td>
-                        <select class="form-select" @bind="@itemFilters[index].SelectedId">
+                        <select class="form-select" @bind="@itemFilters[index].SelectedId" @bind:after="() => ItemChange(index)">
                             @foreach (var filter in itemFilters[index].SelectionList)
                             {
                                 <option value=@filter.Key>@filter.Value</option>
                             }
                         </select>
-                        @if (itemFilters[index].Changed())
-                        {
-                            ItemChange(index);
-                        }
                     </td>
                     @if (itemFilters[index].IsValid())
                     {
@@ -135,6 +124,7 @@
     private AppFilter sellerFilter { get; set; } = new(false);
     private AppFilter customerFilter { get; set; } = new(false);
     private List<AppFilter> itemFilters { get; set; } = new();
+    private int loadCall;
 
     [SupplyParameterFromQuery]
     private Guid? userId { get; set; }
@@ -145,42 +135,75 @@
 
     public async Task SellerChange()
     {
+        int call = ++loadCall;
         sellerFilter.UpdateSelected();
 
         invoice.SellerId = sellerFilter.SelectedId;
-
-        customersList = await _customerClient.GetAllForSeller(invoice.SellerId);
-
+        invoice.CustomerId = Guid.Empty;
         customerFilter = new AppFilter(false);
+        itemFilters.Clear();
+        invoice.Items.Clear();
+
+        List<CustomerResponse> sellerCustomers;
+        try
+        {
+            sellerCustomers = await _customerClient.GetAllForSeller(invoice.SellerId);
+        }
+        catch (Exception e) when (call != loadCall)
+        {
+            _logger.LogWarning(e, "Loading customers failed after a newer load replaced it");
+            return;
+        }
+
+        if (call != loadCall)
+            return;
+
+        customersList = sellerCustomers;
         foreach (var customer in customersList)
             customerFilter.SelectionList.Add(customer.Id, customer.CompanyName);
 
         customerFilter.SelectFirstFromList();
-        itemFilters.Clear();
-        invoice.Items.Clear();
-    }    
+        if (!customerFilter.IsValid())
+            return;
+
+        await CustomerChange();
+    }
 
     public async Task CustomerChange()
     {
+        int call = ++loadCall;
         customerFilter.UpdateSelected();
 
         invoice.CustomerId = customerFilter.SelectedId;
-
-        itemsList = await _itemClient.GetAllForCustomer(invoice.CustomerId);
-
         itemFilters.Clear();
         invoice.Items.Clear();
 
+        List<ItemResponse> customerItems;
+        try
+        {
+            customerItems = await _itemClient.GetAllForCustomer(invoice.CustomerId);
+        }
+        catch (Exception e) when (call != loadCall)
+        {
+            _logger.LogWarning(e, "Loading items failed after a newer load replaced it");
+            return;
+        }
+
+        if (call != loadCall)
+            return;
+
+        itemsList = customerItems;
         itemFilters.Add(new AppFilter());
 
         foreach (var item in itemsList)
-            itemFilters[0].SelectionList.Add(item.Id, $"{item.Name} ({item.Price})");
+            itemFilters[0].SelectionList.Add(item.Id, item.Name);
     }
 
     public void ItemChange(int index)
-    {              
-        itemFilters[index].UpdateSelected();
+    {
+        bool add = itemFilters[index].WasUnselected();
 
+        itemFilters[index].UpdateSelected();
 
         if (!itemFilters[index].IsValid())
         {
@@ -192,10 +215,15 @@
             return;
         }
 
-        invoice.Items.Add(new InvoiceItemRequest());
+        if (add)
+            invoice.Items.Add(new InvoiceItemRequest());
+
         invoice.Items[index].Id = itemFilters[index].SelectedId;
 
-        itemFilters.Add(new AppFilter());        
+        if (!add)
+            return;
+
+        itemFilters.Add(new AppFilter());
         foreach (var item in itemsList!)
             itemFilters[itemFilters.Count-1].SelectionList.Add(item.Id, item.Name);
 
