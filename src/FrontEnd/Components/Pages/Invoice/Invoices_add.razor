@@ -251,7 +251,7 @@
         }
 
         invoice.CreatedDate = DateOnly.FromDateTime(DateTime.Now);
-        invoice.DueDate = invoice.CreatedDate.AddDays(7);
+        invoice.DueDate = invoice.CreatedDate.AddDays(14);
 
         user = await _userClient.Get(invoice.UserId);
         sellersList = await _sellerClient.GetAllForUser(invoice.UserId);
