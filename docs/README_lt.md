@@ -35,7 +35,8 @@ docker compose up -d --build    # in ../Biller
 docker compose up -d --build    # here, or: make run
 ```
 
-Naudotojo sąsaja veikia adresu http://localhost:8080.
+Naudotojo sąsaja veikia adresu http://localhost:8080. Prievadas skelbiamas tik `127.0.0.1`: jis
+atsako pačiame kompiuteryje, o ne jo tinkle.
 
 `make update` skirta kompiuteriui, kuriame sistema įdiegta: ji įdiegia naujausią `master` versiją
 (žr. toliau).

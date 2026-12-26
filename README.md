@@ -30,7 +30,8 @@ docker compose up -d --build    # in ../Biller
 docker compose up -d --build    # here, or: make run
 ```
 
-The UI is at http://localhost:8080.
+The UI is at http://localhost:8080. The port is published on `127.0.0.1` only: it answers on the PC
+itself, not on its network.
 
 `make update` is for the PC the app is deployed on: it deploys the newest version on `master`
 (below).
